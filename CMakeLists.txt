@@ -33,7 +33,7 @@ function(add_external_dependency target_base_name)
         DEPENDS ${ARG_DEPENDS}
     )
 
-    # Return the install directory path to the caller
+    # Return the install directory path to the caller.
     set(ext_install_directory ${install_directory} PARENT_SCOPE)
 endfunction()
 
@@ -76,7 +76,7 @@ set(cyclonedds_cxx_target_name "ddscxx")
 
 add_library("${cyclonedds_cxx_target_name}" STATIC IMPORTED GLOBAL)
 set_target_properties("${cyclonedds_cxx_target_name}" PROPERTIES IMPORTED_LOCATION "${cyclonedds_cxx_install_directory}/lib/libddscxx.a")
-add_dependencies("${cyclonedds_cxx_target_name}" "external_project_cyclone_cxx")
+add_dependencies("${cyclonedds_cxx_target_name}" "external_project_cyclonedds_cxx")
 target_link_libraries("${cyclonedds_cxx_target_name}" INTERFACE "Threads::Threads")
 target_include_directories("${cyclonedds_cxx_target_name}" INTERFACE
     $<BUILD_INTERFACE:${cyclonedds_cxx_install_directory}/include>
