@@ -25,7 +25,7 @@ function(add_external_dependency target_name)
         -DCMAKE_INSTALL_PREFIX=${install_directory}
         -DCMAKE_BUILD_TYPE=${CMAKE_BUILD_TYPE}
         -DBUILD_SHARED_LIBS=OFF
-        -DPOSITION_INDEPENDENT_CODE=ON
+        -DCMAKE_POSITION_INDEPENDENT_CODE=ON
         ${ARG_CMAKE_ARGS}
 
         LOG_CONFIGURE 1
