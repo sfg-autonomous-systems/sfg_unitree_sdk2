@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.10)
-project(unitree_sdk2_static VERSION 2.0.2)
+project(unitree_sdk2 VERSION 2.0.2)
 
 include(CMakePackageConfigHelpers)
 include(ExternalProject)
@@ -7,19 +7,19 @@ include(GNUInstallDirs)
 
 find_package(Threads REQUIRED)
 
-function(add_external_dependency target_base_name)
-    cmake_parse_arguments(ARG "" "REPOSITORY;TAG" "CMAKE_ARGS;DEPENDS" ${ARGN})
+function(add_external_dependency target_name)
+    cmake_parse_arguments(ARG "" "REPOSITORY;TAG;LIBRARY_NAME" "CMAKE_ARGS;DEPENDS" ${ARGN})
 
-    set(install_directory "${CMAKE_CURRENT_BINARY_DIR}/${target_base_name}_install")
-    set(source_directory "${CMAKE_CURRENT_BINARY_DIR}/${target_base_name}_source")
-    set(build_directory "${CMAKE_CURRENT_BINARY_DIR}/${target_base_name}_build")
+    set(install_directory "${CMAKE_CURRENT_BINARY_DIR}/${target_name}_install")
+    set(source_directory "${CMAKE_CURRENT_BINARY_DIR}/${target_name}_source")
+    set(build_directory "${CMAKE_CURRENT_BINARY_DIR}/${target_name}_build")
 
-    ExternalProject_Add(external_project_${target_base_name}
-        GIT_REPOSITORY ${ARG_REPOSITORY}
-        GIT_TAG ${ARG_TAG}
+    ExternalProject_Add(${target_name}_external_project
+        GIT_REPOSITORY "${ARG_REPOSITORY}"
+        GIT_TAG "${ARG_TAG}"
 
-        SOURCE_DIR ${source_directory}
-        BINARY_DIR ${build_directory}
+        SOURCE_DIR "${source_directory}"
+        BINARY_DIR "${build_directory}"
 
         CMAKE_ARGS
         -DCMAKE_INSTALL_PREFIX=${install_directory}
@@ -33,103 +33,93 @@ function(add_external_dependency target_base_name)
         DEPENDS ${ARG_DEPENDS}
     )
 
-    # Return the install directory path to the caller.
-    set(ext_install_directory ${install_directory} PARENT_SCOPE)
+    add_library(${target_name} STATIC IMPORTED)
+    set_target_properties(${target_name} PROPERTIES IMPORTED_LOCATION "${install_directory}/lib/${ARG_LIBRARY_NAME}")
+    add_dependencies(${target_name} ${target_name}_external_project)
+    set(${target_name}_install_directory "${install_directory}" PARENT_SCOPE)
 endfunction()
 
 # ########################################################################################################
-# CycloneDDS                                                                                             #
+# Add CycloneDDS, CycloneDDS C++ Wrapper, and Unitree SDK2.                                              #
 # ########################################################################################################
-add_external_dependency(cyclonedds
+add_external_dependency(ddsc
     REPOSITORY "https://github.com/eclipse-cyclonedds/cyclonedds.git"
     TAG "0.10.2"
+    LIBRARY_NAME "libddsc.a"
     CMAKE_ARGS
     -DENABLE_SECURITY=OFF
     -DENABLE_SSL=OFF
     -DENABLE_SHM=OFF
 )
-set(cyclonedds_install_directory ${ext_install_directory})
-set(cyclonedds_target_name "ddsc")
 
-add_library("${cyclonedds_target_name}" STATIC IMPORTED GLOBAL)
-set_target_properties("${cyclonedds_target_name}" PROPERTIES IMPORTED_LOCATION "${cyclonedds_install_directory}/lib/libddsc.a")
-add_dependencies("${cyclonedds_target_name}" "external_project_cyclonedds")
-target_link_libraries("${cyclonedds_target_name}" INTERFACE "Threads::Threads")
-target_include_directories("${cyclonedds_target_name}" INTERFACE
-    $<BUILD_INTERFACE:${cyclonedds_install_directory}/include>
-    $<INSTALL_INTERFACE:include>
-)
-
-# ########################################################################################################
-# CycloneDDS C++ Bindings                                                                                #
-# ########################################################################################################
-add_external_dependency(cyclonedds_cxx
+add_external_dependency(ddscxx
     REPOSITORY "https://github.com/eclipse-cyclonedds/cyclonedds-cxx.git"
     TAG "0.10.2"
+    LIBRARY_NAME "libddscxx.a"
     CMAKE_ARGS
     -DENABLE_SHM=OFF
-    -DCycloneDDS_DIR=${cyclonedds_install_directory}/lib/cmake/CycloneDDS
-    DEPENDS "external_project_cyclonedds"
-)
-set(cyclonedds_cxx_install_directory ${ext_install_directory})
-set(cyclonedds_cxx_target_name "ddscxx")
-
-add_library("${cyclonedds_cxx_target_name}" STATIC IMPORTED GLOBAL)
-set_target_properties("${cyclonedds_cxx_target_name}" PROPERTIES IMPORTED_LOCATION "${cyclonedds_cxx_install_directory}/lib/libddscxx.a")
-add_dependencies("${cyclonedds_cxx_target_name}" "external_project_cyclonedds_cxx")
-target_link_libraries("${cyclonedds_cxx_target_name}" INTERFACE "Threads::Threads")
-target_include_directories("${cyclonedds_cxx_target_name}" INTERFACE
-    $<BUILD_INTERFACE:${cyclonedds_cxx_install_directory}/include>
-    $<BUILD_INTERFACE:${cyclonedds_cxx_install_directory}/include/ddscxx>
-    $<INSTALL_INTERFACE:include>
-    $<INSTALL_INTERFACE:include/ddscxx>
+    -DCycloneDDS_DIR=${ddsc_install_directory}/lib/cmake/CycloneDDS
+    DEPENDS "ddsc_external_project"
 )
 
-# ########################################################################################################
-# Unitree SDK2                                                                                           #
-# ########################################################################################################
-add_external_dependency(unitree_sdk2
+add_external_dependency(unitree
     REPOSITORY "https://github.com/unitreerobotics/unitree_sdk2.git"
-    TAG "2.0.2"
+    TAG "${PROJECT_VERSION}"
+    LIBRARY_NAME "libunitree_sdk2.a"
     CMAKE_ARGS
     -DBUILD_EXAMPLES=OFF
 )
-set(unitree_sdk2_install_directory ${ext_install_directory})
-set(unitree_sdk2_target_name "unitree_sdk2")
-
-add_library("${unitree_sdk2_target_name}" STATIC IMPORTED GLOBAL)
-set_target_properties("${unitree_sdk2_target_name}" PROPERTIES IMPORTED_LOCATION "${unitree_sdk2_install_directory}/lib/libunitree_sdk2.a")
-add_dependencies("${unitree_sdk2_target_name}" "external_project_unitree_sdk2")
-target_link_libraries("${unitree_sdk2_target_name}" INTERFACE "${cyclonedds_cxx_target_name}" "${cyclonedds_target_name}" "Threads::Threads")
-target_include_directories("${unitree_sdk2_target_name}" INTERFACE
-    $<BUILD_INTERFACE:${unitree_sdk2_install_directory}/include>
-    $<INSTALL_INTERFACE:include>
-)
 
 # ########################################################################################################
-# Unitree SDK2 Shared                                                                                    #
+# Create merged library by combining the static libraries from above.                                    #
+# ########################################################################################################
+set(merged_library_path "${CMAKE_BINARY_DIR}/${CMAKE_STATIC_LIBRARY_PREFIX}${PROJECT_NAME}${CMAKE_STATIC_LIBRARY_SUFFIX}")
+
+set(mri_script_content "CREATE ${merged_library_path}\n")
+string(APPEND mri_script_content "ADDLIB $<TARGET_FILE:ddsc>\n")
+string(APPEND mri_script_content "ADDLIB $<TARGET_FILE:ddscxx>\n")
+string(APPEND mri_script_content "ADDLIB $<TARGET_FILE:unitree>\n")
+string(APPEND mri_script_content "SAVE\n")
+string(APPEND mri_script_content "END\n")
+
+set(mri_script_path "${CMAKE_CURRENT_BINARY_DIR}/library_merger.mri")
+file(GENERATE OUTPUT "${mri_script_path}" CONTENT "${mri_script_content}")
+
+add_custom_command(
+    OUTPUT "${merged_library_path}"
+    DEPENDS ddsc ddscxx unitree
+    COMMAND "${CMAKE_AR}" -M <"${mri_script_path}"
+    COMMENT "Merging static libraries into '${merged_library_path}'."
+)
+add_custom_target(library_merger ALL DEPENDS "${merged_library_path}")
+
+# ########################################################################################################
+# Create the main target as an interface library that refers to the installed static library            #
 # ########################################################################################################
 set(export_name ${PROJECT_NAME}_targets)
 add_library(${PROJECT_NAME} INTERFACE)
+add_dependencies(${PROJECT_NAME} library_merger)
+target_link_libraries(${PROJECT_NAME} INTERFACE
+    Threads::Threads
+)
 target_include_directories(${PROJECT_NAME} INTERFACE
-    $<BUILD_INTERFACE:${cyclonedds_install_directory}/include>
-    $<BUILD_INTERFACE:${cyclonedds_cxx_install_directory}/include>
-    $<BUILD_INTERFACE:${cyclonedds_cxx_install_directory}/include/ddscxx>
-    $<BUILD_INTERFACE:${unitree_sdk2_install_directory}/include>
+    $<BUILD_INTERFACE:${ddsc_install_directory}/include>
+    $<BUILD_INTERFACE:${ddscxx_install_directory}/include>
+    $<BUILD_INTERFACE:${unitree_install_directory}/include>
     $<INSTALL_INTERFACE:include>
     $<INSTALL_INTERFACE:include/ddscxx>
 )
+
+# Link to the installed library file directly
 target_link_libraries(${PROJECT_NAME} INTERFACE
-    "${unitree_sdk2_target_name}"
-    "${cyclonedds_cxx_target_name}"
-    "${cyclonedds_target_name}"
-    Threads::Threads
+    $<BUILD_INTERFACE:${merged_library_path}>
+    $<INSTALL_INTERFACE:${CMAKE_STATIC_LIBRARY_PREFIX}${PROJECT_NAME}${CMAKE_STATIC_LIBRARY_SUFFIX}>
 )
 
 write_basic_package_version_file(
     "${CMAKE_CURRENT_BINARY_DIR}/${PROJECT_NAME}ConfigVersion.cmake"
     VERSION ${PROJECT_VERSION}
-    COMPATIBILITY AnyNewerVersion
+    COMPATIBILITY ExactVersion
 )
 configure_package_config_file(
     "cmake/${PROJECT_NAME}Config.cmake.in"
@@ -138,21 +128,19 @@ configure_package_config_file(
 )
 
 install(DIRECTORY
-    "${cyclonedds_install_directory}/include/"
-    "${cyclonedds_cxx_install_directory}/include/"
-    "${unitree_sdk2_install_directory}/include/"
+    "${ddsc_install_directory}/include/"
+    "${ddscxx_install_directory}/include/"
+    "${unitree_install_directory}/include/"
     DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}"
 )
 install(FILES
-    "${cyclonedds_install_directory}/lib/libddsc.a"
-    "${cyclonedds_cxx_install_directory}/lib/libddscxx.a"
-    "${unitree_sdk2_install_directory}/lib/libunitree_sdk2.a"
-    DESTINATION ${CMAKE_INSTALL_LIBDIR}
+    "${merged_library_path}"
+    DESTINATION "${CMAKE_INSTALL_LIBDIR}"
 )
 install(FILES
     "${CMAKE_CURRENT_BINARY_DIR}/${PROJECT_NAME}Config.cmake"
     "${CMAKE_CURRENT_BINARY_DIR}/${PROJECT_NAME}ConfigVersion.cmake"
-    DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/${PROJECT_NAME}
+    DESTINATION "${CMAKE_INSTALL_LIBDIR}/cmake/${PROJECT_NAME}"
 )
 install(TARGETS ${PROJECT_NAME}
     EXPORT ${export_name}
