@@ -110,7 +110,6 @@ target_include_directories(${PROJECT_NAME} INTERFACE
     $<INSTALL_INTERFACE:include/ddscxx>
 )
 
-# Link to the installed library file directly
 target_link_libraries(${PROJECT_NAME} INTERFACE
     $<BUILD_INTERFACE:${merged_library_path}>
     $<INSTALL_INTERFACE:${CMAKE_STATIC_LIBRARY_PREFIX}${PROJECT_NAME}${CMAKE_STATIC_LIBRARY_SUFFIX}>
