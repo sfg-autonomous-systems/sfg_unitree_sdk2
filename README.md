@@ -1,4 +1,4 @@
-# SFG Unitree SDK2 Wrapper
+# SFG Unitree SDK 2
 
 A CMake wrapper that automatically fetches, builds, and statically merges Eclipse CycloneDDS (C and C++) and the Unitree SDK2 into a single, easy-to-integrate static library. 
 
