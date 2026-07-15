@@ -1,6 +1,6 @@
 # SFG Unitree SDK 2
 
-A CMake wrapper that automatically fetches, builds, and statically merges Eclipse CycloneDDS ([C](https://github.com/eclipse-cyclonedds/cyclonedds) and [C++](https://github.com/eclipse-cyclonedds/cyclonedds-cxx)) and the [Unitree SDK 2](https://github.com/unitreerobotics/unitree_sdk2) into a single, easy-to-integrate static library. 
+A CMake wrapper that automatically fetches, builds, and statically merges Eclipse CycloneDDS ([C](https://github.com/eclipse-cyclonedds/cyclonedds) and [C++](https://github.com/eclipse-cyclonedds/cyclonedds-cxx)) and the [Unitree SDK 2](https://github.com/unitreerobotics/unitree_sdk2) into a single static library. 
 
 ## Why This Exists: Solving DDS Symbol Collisions
 
