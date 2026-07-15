@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.10)
-project(unitree_sdk2 VERSION 2.0.2)
+project(sfg_unitree_sdk2 VERSION 2.0.2)
 
 include(CMakePackageConfigHelpers)
 include(ExternalProject)
